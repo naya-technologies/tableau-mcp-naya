@@ -128,7 +128,6 @@ describe('searchContentTool', () => {
     expect(result.isError).toBe(false);
     expect(mocks.mockSearchContent).toHaveBeenCalledWith({
       terms: 'sales dashboard',
-      page: 0,
       limit: 100,
       orderBy: undefined,
       filter: undefined,
@@ -154,7 +153,6 @@ describe('searchContentTool', () => {
     expect(result.isError).toBe(false);
     expect(mocks.mockSearchContent).toHaveBeenCalledWith({
       terms: 'sales',
-      page: 0,
       limit: 100,
       orderBy: undefined,
       filter: undefined,
@@ -171,7 +169,6 @@ describe('searchContentTool', () => {
     expect(result.isError).toBe(false);
     expect(mocks.mockSearchContent).toHaveBeenCalledWith({
       terms: 'dashboard',
-      page: 0,
       limit: 100,
       order_by: 'hitsTotal:desc',
       filter: undefined,
@@ -191,7 +188,6 @@ describe('searchContentTool', () => {
     expect(result.isError).toBe(false);
     expect(mocks.mockSearchContent).toHaveBeenCalledWith({
       terms: 'dashboard',
-      page: 0,
       limit: 100,
       order_by: 'hitsTotal:desc,hitsSmallSpanTotal:asc',
       filter: undefined,
@@ -207,7 +203,6 @@ describe('searchContentTool', () => {
     expect(result.isError).toBe(false);
     expect(mocks.mockSearchContent).toHaveBeenCalledWith({
       terms: undefined,
-      page: 0,
       limit: 100,
       order_by: undefined,
       filter: 'type:in:[workbook,datasource]',
@@ -223,7 +218,6 @@ describe('searchContentTool', () => {
     expect(result.isError).toBe(false);
     expect(mocks.mockSearchContent).toHaveBeenCalledWith({
       terms: undefined,
-      page: 0,
       limit: 100,
       orderBy: undefined,
       filter: 'type:eq:workbook',
@@ -239,7 +233,6 @@ describe('searchContentTool', () => {
     expect(result.isError).toBe(false);
     expect(mocks.mockSearchContent).toHaveBeenCalledWith({
       terms: undefined,
-      page: 0,
       limit: 100,
       orderBy: undefined,
       filter: 'ownerId:in:[123,456]',
@@ -260,7 +253,6 @@ describe('searchContentTool', () => {
     expect(result.isError).toBe(false);
     expect(mocks.mockSearchContent).toHaveBeenCalledWith({
       terms: undefined,
-      page: 0,
       limit: 100,
       orderBy: undefined,
       filter: 'modifiedTime:gte:2024-01-01T00:00:00Z,modifiedTime:lte:2024-01-31T23:59:59Z',
@@ -283,7 +275,6 @@ describe('searchContentTool', () => {
     expect(result.isError).toBe(false);
     expect(mocks.mockSearchContent).toHaveBeenCalledWith({
       terms: 'sales',
-      page: 0,
       limit: 100,
       orderBy: undefined,
       filter: 'type:eq:workbook,ownerId:eq:123,modifiedTime:gte:2024-01-01T00:00:00Z',
@@ -300,7 +291,6 @@ describe('searchContentTool', () => {
     expect(result.isError).toBe(false);
     expect(mocks.mockSearchContent).toHaveBeenCalledWith({
       terms: undefined,
-      page: 0,
       limit: 100,
       order_by: 'downstreamWorkbookCount:desc',
       filter: 'type:eq:table',
@@ -317,7 +307,6 @@ describe('searchContentTool', () => {
     expect(result.isError).toBe(false);
     expect(mocks.mockSearchContent).toHaveBeenCalledWith({
       terms: undefined,
-      page: 0,
       limit: 100,
       order_by: 'downstreamWorkbookCount:desc',
       filter: 'type:eq:database',

@@ -9,6 +9,7 @@ import { existsSync, readFileSync } from 'fs';
 import { getFeatureGate } from './features/init.js';
 import { ClientCapabilitiesWithUiExtension } from './server/mcpUiCapability.js';
 import { TableauAuthInfo } from './server/oauth/schemas.js';
+import { installFriendlyInputValidation } from './utils/friendlyInputValidation.js';
 import invariant from './utils/invariant.js';
 
 export type ClientInfo = InitializeRequest['params']['clientInfo'];
@@ -105,6 +106,8 @@ export abstract class Server {
           'initialize handshake advertises the same guidance as each standalone path.',
       );
     }
+
+    installFriendlyInputValidation(this.mcpServer);
 
     this.name = serverName;
     this.version = serverVersion;
