@@ -11,6 +11,7 @@ import {
   convertViewImageToToolResult,
   convertViewImageUrlToToolResult,
 } from '../convertViewImageToToolResult.js';
+import { assertPngBytes } from '../../../sdks/tableau/blockedResponse.js';
 import { uploadImageToS3 } from '../uploadImageToS3.js';
 
 /**
@@ -64,6 +65,10 @@ export async function buildImageToolResult({
   keyPrefixSegment: string;
   tenant: TenantIdentitySource;
 }): Promise<Result<ImageToolResult, McpToolError>> {
+  if (format !== 'SVG' && typeof imageData !== 'string') {
+    assertPngBytes(imageData);
+  }
+
   if (!config.bucketS3.enabled || !(await getFeatureGate().isFeatureEnabled('view-file-mode'))) {
     return new Ok({ kind: 'inline', imageData, format });
   }

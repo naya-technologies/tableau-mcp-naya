@@ -1,3 +1,4 @@
+import { assertNotHtmlResponse } from './blockedResponse.js';
 import { fromError } from 'zod-validation-error/v3';
 
 import { getSiteLuidFromAccessToken } from '../../utils/getSiteLuidFromAccessToken.js';
@@ -418,6 +419,7 @@ export class RestApi {
           baseUrl,
           ...getResponseInterceptorConfig(response),
         });
+        assertNotHtmlResponse(response);
         return response;
       },
       (error) => {
