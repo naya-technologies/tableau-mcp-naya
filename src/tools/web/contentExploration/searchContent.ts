@@ -97,7 +97,6 @@ It returns a single ranked page (the top N matches — default 100, max 2000) ra
 
                 const response = await restApi.contentExplorationMethods.searchContent({
                   terms,
-                  page: 0,
                   limit: maxResultLimit ? Math.min(maxResultLimit, limit ?? 100) : (limit ?? 100),
                   order_by: orderByString,
                   filter: filterString,

@@ -393,6 +393,13 @@ export class RestApi {
         // `createGuardedZodios` installed would run after this one. Check the URL here first so an
         // unsafe URL is never logged or sent to the client as a notification.
         assertSafeRequestUrl(config.url, config.baseURL);
+        if (config.params && typeof config.params === 'object') {
+          for (const key of Object.keys(config.params)) {
+            if (config.params[key] === '') {
+              delete config.params[key];
+            }
+          }
+        }
         this._requestInterceptor?.[0]({
           baseUrl,
           ...getRequestInterceptorConfig(config),
