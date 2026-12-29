@@ -1,4 +1,4 @@
-import features from '../../features.json';
+import { featureDefaults as features } from './featureDefaults.js';
 import { isScopeGroupingsEnabled } from './scopeGroupings.js';
 
 const mocks = vi.hoisted(() => ({

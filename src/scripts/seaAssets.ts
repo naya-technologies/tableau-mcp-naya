@@ -14,7 +14,6 @@ export const DESKTOP_ASSET_DIRS: readonly string[] = ['resources/desktop', 'desk
 
 // Single files (build-root relative) embedded into every SEA blob regardless of variant.
 export const ALWAYS_EMBEDDED_FILES: readonly string[] = [
-  'features.json',
   'web/apps/dist/mcp-app.html',
   'web/apps/dist/hitl-confirm.html',
   'templates/data-app-template.zip',

@@ -427,7 +427,7 @@ The feature gate provider to use for feature flag management.
 
 - Default: `server`
 - Possible values:
-  - `server` - File-based feature gate using `features.json` (default, for on-premise Tableau
+  - `server` - Environment-variable feature gate (defaults in `featureDefaults.ts`, override with e.g. `MCP-APPS=true`) (default, for on-premise Tableau
     Server)
   - `custom` - Load a custom feature gate provider from a user-specified module
 

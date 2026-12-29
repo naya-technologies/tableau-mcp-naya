@@ -27,7 +27,6 @@ describe('buildAssetsMap', () => {
 
     expect(assets).toEqual(
       expect.objectContaining({
-        'features.json': expect.stringMatching(/[\\/]build[\\/]features\.json$/),
         'web/apps/dist/mcp-app.html': expect.stringMatching(
           /[\\/]build[\\/]web[\\/]apps[\\/]dist[\\/]mcp-app\.html$/,
         ),

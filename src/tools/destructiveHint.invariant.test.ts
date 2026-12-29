@@ -11,7 +11,7 @@ import { Provider } from '../utils/provider.js';
 import { desktopToolFactories, episodeToolFactories } from './desktop/tools.js';
 import { webToolFactories } from './web/tools.js';
 
-// Building every Web tool reads the feature gate, which would otherwise look for features.json.
+// Building every Web tool reads the feature gate, which would otherwise read the feature defaults and environment.
 vi.mock('../features/init.js', () => ({
   getFeatureGate: () => ({ isFeatureEnabled: () => Promise.resolve(false) }),
 }));

@@ -109,13 +109,6 @@ const checkNoDesktopSources = variant === 'default';
 
   await chmod(buildOptions.outfile, '755');
 
-  console.log('🏗️ Copying features.json to build directory...');
-  await copyFile(
-    resolve(process.cwd(), 'features.json'),
-    resolve(process.cwd(), 'build', 'features.json'),
-  );
-  console.log('✅ features.json copied successfully');
-
   // Stage only allowlisted Desktop assets; Desktop-capable builds need them, while Web npm does not.
   if (variant === 'desktop' || variant === 'combined') {
     console.log('🏗️ Staging desktop data (allowlist)...');
@@ -140,7 +133,7 @@ const checkNoDesktopSources = variant === 'default';
   }
 
   // scaffold-data-app serves a static, un-substituted template zip (both local and S3 modes) from
-  // an asset bundled next to index.js (same idiom as features.json). Rebuild the zip fresh from the
+  // an asset bundled next to index.js. Rebuild the zip fresh from the
   // committed template tree so it can't drift, then ship only that one file — the raw tree is no
   // longer read directly at runtime.
   console.log('🏗️ Building scaffold-data-app template zip...');
@@ -211,7 +204,7 @@ const checkNoDesktopSources = variant === 'default';
   }
 
   if (watch) {
-    // Watch re-bundles ONLY the main entry — the fast TS edit loop. Telemetry, features.json,
+    // Watch re-bundles ONLY the main entry — the fast TS edit loop. Telemetry,
     // desktop data, and the MCP Apps are built once above; editing those needs a full rebuild.
     // esbuild cannot push new code into the already-running MCP process, so each rebuild still
     // requires reconnecting the stdio server (/mcp) to take effect.

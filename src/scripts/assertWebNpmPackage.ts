@@ -21,7 +21,6 @@ interface PackedPackage {
 
 const expectedBuildFiles = [
   'build/activityLog/provider.d.ts',
-  'build/features.json',
   'build/features/featureGateProvider.d.ts',
   'build/index.js',
   'build/index.js.map',

@@ -1,13 +1,4 @@
-import { readFileSync } from 'fs';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-
-vi.mock('fs', () => ({
-  readFileSync: vi.fn(),
-}));
-
-vi.mock('../utils/getDirname.js', () => ({
-  getDirname: vi.fn(() => '/mock/module/directory'),
-}));
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../config.js', () => ({
   getConfig: vi.fn(() => ({
@@ -17,8 +8,7 @@ vi.mock('../config.js', () => ({
 
 import { getConfig } from '../config.js';
 import * as loggerModule from '../logging/logger.js';
-import { getDirname } from '../utils/getDirname.js';
-import { _setSeaApiForTest } from '../utils/sea.js';
+import { featureDefaults } from './featureDefaults.js';
 import { getFeatureGate, initializeFeatureGate, resetFeatureGate } from './init.js';
 import { featureGateProviderSchema, isFeatureGateProvider } from './types.js';
 
@@ -30,160 +20,88 @@ describe('FeatureGate', () => {
   beforeEach(() => {
     resetFeatureGate();
     vi.clearAllMocks();
-    _setSeaApiForTest(null);
+    vi.mocked(getConfig).mockReturnValue({ featureGate: { provider: 'server' } } as any);
   });
 
-  describe('SEA (embedded features.json)', () => {
-    it('reads features.json from the SEA blob, not the filesystem', async () => {
-      _setSeaApiForTest({
-        isSea: () => true,
-        getAsset: (key: string) => {
-          if (key === 'features.json') {
-            return JSON.stringify({ mcpapps: true, pulse: false });
-          }
-          throw new Error(`missing SEA asset: ${key}`);
-        },
-      });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
 
+  describe('defaults', () => {
+    it('uses the default value of every feature when no env var is set', async () => {
       const gate = getFeatureGate();
-
-      await expect(gate.isFeatureEnabled('mcpapps')).resolves.toBe(true);
-      await expect(gate.isFeatureEnabled('pulse')).resolves.toBe(false);
-      expect(readFileSync).not.toHaveBeenCalled();
+      for (const [name, value] of Object.entries(featureDefaults)) {
+        await expect(gate.isFeatureEnabled(name)).resolves.toBe(value);
+      }
     });
 
-    it('disables all features when features.json is not embedded in the SEA blob', async () => {
-      _setSeaApiForTest({
-        isSea: () => true,
-        getAsset: (key: string) => {
-          throw new Error(`missing SEA asset: ${key}`);
-        },
-      });
-
+    it('has mcp-apps disabled and flow-read-tools enabled by default', async () => {
       const gate = getFeatureGate();
+      await expect(gate.isFeatureEnabled('mcp-apps')).resolves.toBe(false);
+      await expect(gate.isFeatureEnabled('flow-read-tools')).resolves.toBe(true);
+    });
 
-      await expect(gate.isFeatureEnabled('mcpapps')).resolves.toBe(false);
-      expect(readFileSync).not.toHaveBeenCalled();
+    it('returns false for unknown features', async () => {
+      const gate = getFeatureGate();
+      await expect(gate.isFeatureEnabled('unknown-feature')).resolves.toBe(false);
     });
   });
 
-  describe('loadFeatures', () => {
-    it('should resolve features.json relative to module directory not process.cwd()', () => {
-      const config = { mcpapps: true };
-      vi.mocked(readFileSync).mockReturnValue(JSON.stringify(config));
+  describe('environment overrides', () => {
+    it('enables a feature through the upper-case MCP-APPS variable', async () => {
+      vi.stubEnv('MCP-APPS', 'true');
+      await expect(getFeatureGate().isFeatureEnabled('mcp-apps')).resolves.toBe(true);
+    });
 
-      getFeatureGate();
+    it('accepts the underscore spelling MCP_APPS', async () => {
+      vi.stubEnv('MCP_APPS', 'true');
+      await expect(getFeatureGate().isFeatureEnabled('mcp-apps')).resolves.toBe(true);
+    });
 
-      expect(getDirname).toHaveBeenCalled();
-      expect(readFileSync).toHaveBeenCalledWith(
-        expect.stringMatching(/[\\/]mock[\\/]module[\\/]directory[\\/]features\.json$/),
-        'utf-8',
+    it('can disable a feature that is enabled by default', async () => {
+      vi.stubEnv('FLOW-READ-TOOLS', 'false');
+      await expect(getFeatureGate().isFeatureEnabled('flow-read-tools')).resolves.toBe(false);
+    });
+
+    it.each([
+      ['TRUE', true],
+      ['1', true],
+      ['yes', true],
+      ['on', true],
+      ['FALSE', false],
+      ['0', false],
+      ['no', false],
+      ['off', false],
+    ])('parses %s', async (raw, expected) => {
+      vi.stubEnv('ADMIN-TOOLS', raw);
+      await expect(getFeatureGate().isFeatureEnabled('admin-tools')).resolves.toBe(expected);
+    });
+
+    it('falls back to the default and warns on an invalid value', async () => {
+      vi.stubEnv('ADMIN-TOOLS', 'maybe');
+      await expect(getFeatureGate().isFeatureEnabled('admin-tools')).resolves.toBe(
+        featureDefaults['admin-tools'],
+      );
+      expect(loggerModule.log).toHaveBeenCalledWith(
+        expect.objectContaining({ level: 'warning', logger: 'featureGate' }),
       );
     });
 
-    it('should load valid feature config file', async () => {
-      const config = { mcpapps: true, pulse: false };
-      vi.mocked(readFileSync).mockReturnValue(JSON.stringify(config));
-
-      const gate = getFeatureGate();
-
-      await expect(gate.isFeatureEnabled('mcpapps')).resolves.toBe(true);
-      await expect(gate.isFeatureEnabled('pulse')).resolves.toBe(false);
-    });
-  });
-
-  describe('missing file handling', () => {
-    it('should handle missing file gracefully', async () => {
-      const error: NodeJS.ErrnoException = new Error('ENOENT: no such file or directory');
-      error.code = 'ENOENT';
-      vi.mocked(readFileSync).mockImplementation(() => {
-        throw error;
-      });
-
-      const gate = getFeatureGate();
-
-      await expect(gate.isFeatureEnabled('mcpapps')).resolves.toBe(false);
-      await expect(gate.isFeatureEnabled('pulse')).resolves.toBe(false);
-    });
-  });
-
-  describe('invalid JSON handling', () => {
-    it('should handle invalid JSON gracefully', async () => {
-      vi.mocked(readFileSync).mockReturnValue('{ invalid json }');
-
-      const gate = getFeatureGate();
-
-      await expect(gate.isFeatureEnabled('mcpapps')).resolves.toBe(false);
-    });
-
-    it('should skip invalid values and load valid ones', async () => {
-      const config = {
-        mcpapps: true,
-        validFeature: false,
-        invalidString: 'yes',
-        invalidNull: null,
-        invalidNumber: 123,
-        invalidArray: [],
-      };
-      vi.mocked(readFileSync).mockReturnValue(JSON.stringify(config));
-
-      const gate = getFeatureGate();
-
-      // Valid features should be loaded
-      await expect(gate.isFeatureEnabled('mcpapps')).resolves.toBe(true);
-      await expect(gate.isFeatureEnabled('validFeature')).resolves.toBe(false);
-
-      // Invalid features should be skipped (disabled)
-      await expect(gate.isFeatureEnabled('invalidString')).resolves.toBe(false);
-      await expect(gate.isFeatureEnabled('invalidNull')).resolves.toBe(false);
-      await expect(gate.isFeatureEnabled('invalidNumber')).resolves.toBe(false);
-      await expect(gate.isFeatureEnabled('invalidArray')).resolves.toBe(false);
-    });
-  });
-
-  describe('edge cases', () => {
-    it('should handle empty JSON object', async () => {
-      vi.mocked(readFileSync).mockReturnValue('{}');
-
-      const gate = getFeatureGate();
-
-      await expect(gate.isFeatureEnabled('mcpapps')).resolves.toBe(false);
-      await expect(gate.isFeatureEnabled('any-feature')).resolves.toBe(false);
-    });
-
-    it('should return false for unknown features', async () => {
-      const config = { mcpapps: true };
-      vi.mocked(readFileSync).mockReturnValue(JSON.stringify(config));
-
-      const gate = getFeatureGate();
-
-      await expect(gate.isFeatureEnabled('unknown-feature')).resolves.toBe(false);
-      await expect(gate.isFeatureEnabled('nonexistent')).resolves.toBe(false);
+    it('ignores empty values', async () => {
+      vi.stubEnv('MCP-APPS', '');
+      await expect(getFeatureGate().isFeatureEnabled('mcp-apps')).resolves.toBe(false);
     });
   });
 
   describe('provider selection', () => {
-    beforeEach(() => {
-      resetFeatureGate();
-      vi.clearAllMocks();
-    });
-
-    it('should use server provider by default and load from file', async () => {
-      const config = { mcpapps: true, pulse: false };
-      vi.mocked(readFileSync).mockReturnValue(JSON.stringify(config));
-      vi.mocked(getConfig).mockReturnValue({ featureGate: { provider: 'server' } } as any);
-
+    it('uses the server provider by default', async () => {
+      vi.stubEnv('MCP-APPS', 'true');
       initializeFeatureGate();
-      const gate = getFeatureGate();
-
-      await expect(gate.isFeatureEnabled('mcpapps')).resolves.toBe(true);
-      await expect(gate.isFeatureEnabled('pulse')).resolves.toBe(false);
-      expect(readFileSync).toHaveBeenCalled();
+      await expect(getFeatureGate().isFeatureEnabled('mcp-apps')).resolves.toBe(true);
     });
 
-    it('should fall back to server provider when custom provider module fails to load', async () => {
-      const config = { mcpapps: true };
-      vi.mocked(readFileSync).mockReturnValue(JSON.stringify(config));
+    it('falls back to the server provider when the custom provider module fails to load', async () => {
+      vi.stubEnv('MCP-APPS', 'true');
       vi.mocked(getConfig).mockReturnValue({
         featureGate: {
           provider: 'custom',
@@ -192,51 +110,23 @@ describe('FeatureGate', () => {
       } as any);
 
       initializeFeatureGate();
-      const gate = getFeatureGate();
-
-      // Should fall back to server provider
-      await expect(gate.isFeatureEnabled('mcpapps')).resolves.toBe(true);
-      expect(readFileSync).toHaveBeenCalled();
+      await expect(getFeatureGate().isFeatureEnabled('mcp-apps')).resolves.toBe(true);
     });
 
-    it('should fall back to server provider on error', async () => {
-      const config = { mcpapps: true };
-      vi.mocked(readFileSync).mockReturnValue(JSON.stringify(config));
+    it('falls back to the server provider on config error', async () => {
+      vi.stubEnv('MCP-APPS', 'true');
       vi.mocked(getConfig).mockImplementation(() => {
         throw new Error('Config error');
       });
 
       initializeFeatureGate();
-      const gate = getFeatureGate();
-
-      await expect(gate.isFeatureEnabled('mcpapps')).resolves.toBe(true);
-      expect(readFileSync).toHaveBeenCalled();
+      await expect(getFeatureGate().isFeatureEnabled('mcp-apps')).resolves.toBe(true);
     });
 
-    it('should support lazy initialization without initializeFeatureGate call', async () => {
-      const config = { mcpapps: true };
-      vi.mocked(readFileSync).mockReturnValue(JSON.stringify(config));
-      vi.mocked(getConfig).mockReturnValue({ featureGate: { provider: 'server' } } as any);
-
-      const gate = getFeatureGate();
-
-      await expect(gate.isFeatureEnabled('mcpapps')).resolves.toBe(true);
-    });
-
-    it('should expose an async isFeatureEnabled that must be awaited', async () => {
-      // Proves the async contract end-to-end: isFeatureEnabled returns a Promise<boolean>
-      // (not a bare boolean), so a downstream cloud provider can do a real async lookup
-      // per invocation. The server provider resolves its in-memory value.
-      const config = { mcpapps: true, pulse: false };
-      vi.mocked(readFileSync).mockReturnValue(JSON.stringify(config));
-      vi.mocked(getConfig).mockReturnValue({ featureGate: { provider: 'server' } } as any);
-
-      const gate = getFeatureGate();
-
-      const pending = gate.isFeatureEnabled('mcpapps');
+    it('exposes an async isFeatureEnabled that must be awaited', async () => {
+      const pending = getFeatureGate().isFeatureEnabled('mcp-apps');
       expect(pending).toBeInstanceOf(Promise);
-      await expect(pending).resolves.toBe(true);
-      await expect(gate.isFeatureEnabled('pulse')).resolves.toBe(false);
+      await expect(pending).resolves.toBe(false);
     });
   });
 

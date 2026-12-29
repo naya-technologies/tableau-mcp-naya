@@ -2,7 +2,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import features from '../../features.json';
+import { featureDefaults as features } from '../../src/features/featureDefaults.js';
 import pkg from '../../package.json';
 import { Config } from '../../src/config.js';
 import { EXPERTISE_TOOL_NAMES } from '../../src/desktop/instructions.js';
@@ -74,7 +74,7 @@ describe('server', () => {
         'query-admin-insights',
         'delete-content',
       ];
-      // These tools are gated by the mcp-apps feature (disabled by default in features.json):
+      // These tools are gated by the mcp-apps feature (disabled by default):
       // get-embed-token and render-interactive-viz, plus the app-only record-event and confirm-* tools.
       const mcpAppsTools: ReadonlyArray<WebToolName> = [
         'get-embed-token',
@@ -150,7 +150,7 @@ describe('server', () => {
         expectedToolNames = expectedToolNames.filter((name) => !flowWriteTools.includes(name));
       }
 
-      // Filter out mcp-apps tools (mcp-apps is disabled by default in features.json)
+      // Filter out mcp-apps tools (mcp-apps is disabled by default)
       expectedToolNames = expectedToolNames.filter((name) => !mcpAppsTools.includes(name));
 
       if (!tableauAgentToolsExpected) {
@@ -318,7 +318,7 @@ describe('server', () => {
         'query-admin-insights',
         'delete-content',
       ];
-      // These tools are gated by the mcp-apps feature (disabled by default in features.json):
+      // These tools are gated by the mcp-apps feature (disabled by default):
       // get-embed-token and render-interactive-viz, plus the app-only record-event and confirm-* tools.
       const mcpAppsTools: ReadonlyArray<WebToolName> = [
         'get-embed-token',
@@ -404,7 +404,7 @@ describe('server', () => {
         );
       }
 
-      // Filter out mcp-apps tools (mcp-apps is disabled by default in features.json)
+      // Filter out mcp-apps tools (mcp-apps is disabled by default)
       expectedWebToolNames = expectedWebToolNames.filter((name) => !mcpAppsTools.includes(name));
 
       if (!tableauAgentToolsExpected) {

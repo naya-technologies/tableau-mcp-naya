@@ -3,7 +3,7 @@
 // files are embedded at build time and read at runtime via node:sea. Outside a
 // SEA (normal build, tests) getSeaApi() returns an api whose isSea() is false, so
 // callers fall back to disk. Asset keys are forward-slash paths relative to the
-// build root, e.g. "features.json" or "desktop/data/corpus.json".
+// build root, e.g. "desktop/data/corpus.json".
 
 export type SeaApi = {
   isSea: () => boolean;

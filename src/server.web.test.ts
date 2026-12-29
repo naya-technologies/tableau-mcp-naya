@@ -12,7 +12,7 @@ vi.mock('./skills/repository.js', () => ({
 import { McpServer, type ServerContext } from '@modelcontextprotocol/server';
 import type { MockedFunction } from 'vitest';
 
-import features from '../features.json';
+import { featureDefaults as features } from './features/featureDefaults';
 import { ServiceUnavailableError } from './errors/mcpToolError.js';
 import * as logger from './logging/logger.js';
 import { SiteRole } from './sdks/tableau/types/user.js';

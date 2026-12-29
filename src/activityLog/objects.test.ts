@@ -11,7 +11,7 @@ import {
   getToolCallTelemetryParameters,
 } from './objects.js';
 
-// Building every tool reads the feature gate, which would otherwise look for features.json.
+// Building every tool reads the feature gate, which would otherwise read the feature defaults and environment.
 vi.mock('../features/init.js', () => ({
   getFeatureGate: () => ({ isFeatureEnabled: () => Promise.resolve(false) }),
 }));

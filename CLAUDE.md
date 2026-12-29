@@ -156,12 +156,12 @@ Wraps Tableau REST API:
 
 ### Feature Gates (`src/features/`)
 Provider-based feature flag system (mirrors telemetry provider pattern):
-- **Server provider** (default): Loads `features.json` from filesystem (on-prem)
+- **Server provider** (default): Defaults in `featureDefaults.ts`, overridable via upper-case env vars (e.g. `MCP-APPS=true`)
 - **Custom provider**: Loads user-specified provider from module path (for cloud/external services)
 
 Files:
 - `types.ts`: `FeatureGateProvider` interface, config schemas, type guard
-- `serverFeatureGate.ts`: File-based provider (loads `features.json`)
+- `serverFeatureGate.ts`: Env-based provider (defaults + `FLAG-NAME` overrides)
 - `init.ts`: Provider factory + custom loader + singleton + public API (`initializeFeatureGate()`, `getFeatureGate()`, `resetFeatureGate()`, re-exports `FeatureGateProvider` type)
 - `init.test.ts`: All feature gate tests (includes provider tests + type guard tests)
 
@@ -273,12 +273,7 @@ Global test configuration and mocks.
 4. Add to `src/overridableConfig.ts` if should be overridable per-site
 
 ### Feature Flags
-Edit `features.json` at project root:
-```json
-{
-  "my-feature": true
-}
-```
+Add the default to `src/features/featureDefaults.ts`; override with env var `MY-FEATURE=true`:
 Check in code:
 ```typescript
 if (getFeatureGate().isFeatureEnabled('my-feature')) { ... }

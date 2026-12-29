@@ -1,16 +1,25 @@
-import { readFileSync } from 'fs';
-import path from 'path';
-
 import { log } from '../logging/logger.js';
-import { getDirname } from '../utils/getDirname.js';
-import { readSeaAssetText, runningAsSea } from '../utils/sea.js';
+import { featureDefaults, featureEnvVarName } from './featureDefaults.js';
 import type { FeatureGateProvider } from './featureGateProvider.js';
 
-const FEATURES_CONFIG_PATH = 'features.json';
+const TRUE_VALUES = new Set(['true', '1', 'yes', 'on']);
+const FALSE_VALUES = new Set(['false', '0', 'no', 'off']);
 
 /**
- * Server-based feature gate provider that loads features from a local file.
- * Used for on-premise Tableau Server deployments.
+ * Parses a boolean environment value. Returns undefined when empty or unrecognized.
+ */
+function parseBoolean(value: string | undefined): boolean | undefined {
+  const normalized = value?.trim().toLowerCase();
+  if (!normalized) return undefined;
+  if (TRUE_VALUES.has(normalized)) return true;
+  if (FALSE_VALUES.has(normalized)) return false;
+  return undefined;
+}
+
+/**
+ * Server-based feature gate provider. Every feature has a default value (see featureDefaults.ts)
+ * that can be overridden by an environment variable named after the feature in upper case
+ * (e.g. `MCP-APPS=true`; `MCP_APPS=true` works as well where hyphens are not allowed in names).
  */
 export class ServerFeatureGate implements FeatureGateProvider {
   private features: Map<string, boolean>;
@@ -21,73 +30,43 @@ export class ServerFeatureGate implements FeatureGateProvider {
 
   /**
    * Check if a feature is enabled
-   * @param featureName - Name of the feature to check
-   * @returns true if enabled, false if disabled or not found
+   * @returns the env override if set, else the default; false for unknown features.
    *
-   * Async to satisfy the FeatureGateProvider contract; the value is already
-   * in memory (loaded once in the constructor), so this just resolves it.
+   * Async to satisfy the FeatureGateProvider contract; values are resolved in the constructor.
    */
   async isFeatureEnabled(featureName: string): Promise<boolean> {
-    return this.features.get(featureName) ?? false;
+    return (
+      this.features.get(featureName) ?? this.resolve(featureName, featureDefaults[featureName])
+    );
   }
 
-  private loadFeatures(): Map<string, boolean> {
-    const sea = runningAsSea();
-    const filePath = sea
-      ? `SEA asset '${FEATURES_CONFIG_PATH}'`
-      : path.join(getDirname(), FEATURES_CONFIG_PATH);
-
-    try {
-      const fileContent = sea
-        ? readSeaAssetText(FEATURES_CONFIG_PATH)
-        : readFileSync(filePath, 'utf-8');
-      if (fileContent === null) {
-        throw new Error(`${filePath} is not embedded in the binary`);
-      }
-      const rawConfig = JSON.parse(fileContent);
-
-      // Validate that it's an object
-      if (typeof rawConfig !== 'object' || rawConfig === null || Array.isArray(rawConfig)) {
-        throw new Error('Config must be a JSON object');
-      }
-
-      // Load valid key-value pairs, skip malformed ones
-      const validFeatures = new Map<string, boolean>();
-      const invalidEntries: string[] = [];
-
-      for (const [key, value] of Object.entries(rawConfig)) {
-        if (typeof value === 'boolean') {
-          validFeatures.set(key, value);
-        } else {
-          invalidEntries.push(`${key} (${typeof value})`);
-        }
-      }
-
-      // Log warning if any entries were invalid
-      if (invalidEntries.length > 0) {
+  private resolve(featureName: string, defaultValue: boolean | undefined): boolean {
+    const envName = featureEnvVarName(featureName);
+    for (const name of [envName, envName.replace(/-/g, '_')]) {
+      const raw = process.env[name];
+      const parsed = parseBoolean(raw);
+      if (parsed !== undefined) return parsed;
+      if (raw?.trim()) {
         log({
           level: 'warning',
-          message: `Skipped invalid feature flags in ${filePath}: ${invalidEntries.join(', ')}. Valid features loaded.`,
+          message: `Invalid boolean value for ${name}: '${raw}'. Using default (${defaultValue ?? false}).`,
           logger: 'featureGate',
         });
       }
-
-      log({
-        level: 'info',
-        message: `Loaded ${validFeatures.size} feature flag(s) from ${filePath} successfully.`,
-        logger: 'featureGate',
-      });
-
-      return validFeatures;
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : String(error);
-      log({
-        level: 'error',
-        message: `Failed to load feature config from ${filePath}: ${errorMessage}. All features disabled.`,
-        logger: 'featureGate',
-        data: error,
-      });
-      return new Map<string, boolean>();
     }
+    return defaultValue ?? false;
+  }
+
+  private loadFeatures(): Map<string, boolean> {
+    const features = new Map<string, boolean>();
+    for (const [name, defaultValue] of Object.entries(featureDefaults)) {
+      features.set(name, this.resolve(name, defaultValue));
+    }
+    log({
+      level: 'info',
+      message: `Loaded ${features.size} feature flag(s) from defaults and environment variables.`,
+      logger: 'featureGate',
+    });
+    return features;
   }
 }

@@ -14,7 +14,7 @@ export function isFeatureGateProvider(provider: unknown): provider is FeatureGat
 }
 
 /**
- * Schema for server feature gate config (uses features.json file)
+ * Schema for server feature gate config (uses defaults + env vars)
  */
 export const serverFeatureGateConfigSchema = z.object({
   provider: z.literal('server'),
